@@ -6,7 +6,7 @@ metadata:
   name: hassos-ui-temp
   namespace: hassos
   annotations:
-    io.cilium/lb-ipam-ips: "10.10.10.111"
+    io.cilium/lb-ipam-ips: "10.10.10.112"
 spec:
   type: LoadBalancer
   selector:
