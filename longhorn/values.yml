@@ -1,0 +1,19 @@
+defaultSettings:
+  allowCollectingLonghornUsageMetrics: false
+  storageReservedPercentageForDefaultDisk: 5
+  defaultDataPath: "/var/mnt/longhorn"
+  #nodeDownPodDeletionPolicy: "delete-both-statefulset-and-deployment-pod"
+  v1DataEngine: true
+  v2DataEngine: false
+defaultBackupStore:
+  backupTarget: "s3://longhorn@us-east-1/"
+  backupTargetCredentialSecret: "longhorn-secrets"
+preUpgradeChecker:
+  jobEnabled: false
+# define our own storageclass
+persistence:
+  defaultClass: false
+  dataEngine: v1
+service:
+  ui:
+    type: ClusterIP

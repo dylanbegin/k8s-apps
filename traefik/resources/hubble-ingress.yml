@@ -1,0 +1,98 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-hubble-io
+  namespace: traefik
+spec:
+  secretName: cert-hubble-io
+  issuerRef:
+    name: le-prod
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    encoding: PKCS8
+    size: 384
+  commonName: "hubble.cryogence.io"
+  dnsNames:
+  - "hubble.cryogence.io"
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: headers-hubble
+  namespace: traefik
+spec:
+  headers:
+    # prevent MIME-type sniffing
+    contentTypeNosniff: true
+    # clickjacking protection
+    frameDeny: true
+    contentSecurityPolicy: >-
+      base-uri 'self';
+      connect-src 'self';
+      font-src 'self';
+      form-action 'self';
+      frame-ancestors 'none';
+      frame-src 'none';
+      img-src 'self' data:;
+      manifest-src 'self';
+      media-src 'self';
+      object-src 'none';
+      worker-src 'self';
+      upgrade-insecure-requests
+    # restrict browser features
+    # set to (self) as needed.
+    permissionsPolicy: >-
+      accelerometer=(),
+      bluetooth=(),
+      camera=(),
+      geolocation=(),
+      gyroscope=(),
+      interest-cohort=(),
+      magnetometer=(),
+      microphone=(),
+      midi=(),
+      payment=(),
+      picture-in-picture=(),
+      publickey-credentials-get=(),
+      screen-wake-lock=(),
+      serial=(),
+      usb=(),
+      vr=()
+    # dont leak url paths to other origins
+    referrerPolicy: strict-origin-when-cross-origin
+    # hsts configs
+    stsSeconds: 63072000
+    stsIncludeSubdomains: true
+    stsPreload: true
+    forceSTSHeader: true
+    # block bots
+    customResponseHeaders:
+      X-Robots-Tag: "noindex, nofollow, noarchive, nosnippet, notranslate, noimageindex"
+      Cross-Origin-Opener-Policy: "same-origin"
+      Cross-Origin-Resource-Policy: "same-site"
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: hubble-webui
+  namespace: traefik
+spec:
+  entryPoints:
+    - websecure
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`hubble.cryogence.io`) && PathPrefix (`/`)
+      services:
+        - name: hubble-ui
+          namespace: kube-system
+          port: 80
+          scheme: http
+      middlewares:
+        - name: headers-hubble
+          namespace: traefik
+        - name: headers-authfwd
+          namespace: authentik
+  tls:
+    secretName: cert-hubble-io

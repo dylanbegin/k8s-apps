@@ -1,0 +1,44 @@
+architecture: standalone
+fullnameOverride: mariadb
+auth:
+  database: nothing
+  username: svcmariadb
+  existingSecret: mariadb-secrets
+podSecurityContext:
+  fsGroup: 999
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  runAsUser: 999
+  runAsGroup: 999
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+externalSecrets:
+  enabled: true
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  data:
+    - secretKey: mariadb-root-password
+      remoteRef:
+        key: secrets-v2/data/mariadb
+        property: password
+    - secretKey: mariadb-user-password
+      remoteRef:
+        key: secrets-v2/data/mariadb
+        property: password
+    - secretKey: mariadb-replication-password
+      remoteRef:
+        key: secrets-v2/data/mariadb
+        property: password
+standalone:
+  resourcesPreset: small
+  persistence:
+    enabled: true
+    storageClass: longhorn-ssd
+    size: 10Gi

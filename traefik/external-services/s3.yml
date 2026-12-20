@@ -1,0 +1,129 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-s3-io
+  namespace: traefik
+spec:
+  secretName: cert-s3-io
+  issuerRef:
+    name: le-prod
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    encoding: PKCS8
+    size: 384
+  commonName: "s3.cryogence.io"
+  dnsNames:
+  - "s3.cryogence.io"
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: headers-s3
+  namespace: traefik
+spec:
+  headers:
+    # prevent MIME-type sniffing
+    contentTypeNosniff: true
+    # clickjacking protection
+    frameDeny: true
+    contentSecurityPolicy: >-
+      base-uri 'self';
+      form-action 'self';
+      frame-ancestors 'none';
+      frame-src 'none';
+      manifest-src 'self';
+      media-src 'self';
+      object-src 'none';
+      worker-src 'self';
+      upgrade-insecure-requests
+    # restrict browser features
+    # set to (self) as needed.
+    permissionsPolicy: >-
+      accelerometer=(),
+      bluetooth=(),
+      camera=(),
+      geolocation=(),
+      gyroscope=(),
+      interest-cohort=(),
+      magnetometer=(),
+      microphone=(),
+      midi=(),
+      payment=(),
+      picture-in-picture=(),
+      publickey-credentials-get=(),
+      screen-wake-lock=(),
+      serial=(),
+      usb=(),
+      vr=()
+    # dont leak url paths to other origins
+    referrerPolicy: strict-origin-when-cross-origin
+    # hsts configs
+    stsSeconds: 63072000
+    stsIncludeSubdomains: true
+    stsPreload: true
+    forceSTSHeader: true
+    # block bots
+    customResponseHeaders:
+      X-Robots-Tag: "noindex, nofollow, noarchive, nosnippet, notranslate, noimageindex"
+      Cross-Origin-Opener-Policy: "same-origin"
+      Cross-Origin-Resource-Policy: "same-site"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3-api
+  namespace: traefik
+spec:
+  externalName: nas.cryogence.org
+  type: ExternalName
+  ports:
+  - name: s3
+    port: 30292
+    targetPort: 30292
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3-ui
+  namespace: traefik
+spec:
+  externalName: nas.cryogence.org
+  type: ExternalName
+  ports:
+  - name: https
+    port: 30293
+    targetPort: 30293
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: s3
+  namespace: traefik
+spec:
+  entryPoints:
+    - websecure
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`s3.cryogence.io`)
+      services:
+        - name: s3-api
+          port: 30292
+          passHostHeader: true
+          scheme: https
+      middlewares:
+        - name: headers-s3
+          namespace: traefik
+    - kind: Rule
+      match: Host(`s3.cryogence.io`) && PathPrefix (`/rustfs`)
+      services:
+        - name: s3-ui
+          port: 30293
+          passHostHeader: true
+          scheme: https
+      middlewares:
+        - name: headers-s3
+          namespace: traefik
+  tls:
+    secretName: cert-s3-io

@@ -1,0 +1,109 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-pve-io
+  namespace: traefik
+spec:
+  secretName: cert-pve-io
+  issuerRef:
+    name: le-prod
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    encoding: PKCS8
+    size: 384
+  commonName: "pve.cryogence.io"
+  dnsNames:
+  - "pve.cryogence.io"
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: headers-pve
+  namespace: traefik
+spec:
+  headers:
+    # prevent MIME-type sniffing
+    contentTypeNosniff: true
+    # clickjacking protection
+    frameDeny: true
+    contentSecurityPolicy: >-
+      base-uri 'self';
+      connect-src 'self';
+      font-src 'self';
+      form-action 'self';
+      frame-ancestors 'none';
+      frame-src 'none';
+      img-src 'self' data:;
+      manifest-src 'self';
+      media-src 'self';
+      object-src 'none';
+      worker-src 'self';
+      upgrade-insecure-requests
+    # restrict browser features
+    # set to (self) as needed.
+    permissionsPolicy: >-
+      accelerometer=(),
+      bluetooth=(),
+      camera=(),
+      geolocation=(),
+      gyroscope=(),
+      interest-cohort=(),
+      magnetometer=(),
+      microphone=(),
+      midi=(),
+      payment=(),
+      picture-in-picture=(),
+      publickey-credentials-get=(),
+      screen-wake-lock=(),
+      serial=(),
+      usb=(),
+      vr=()
+    # dont leak url paths to other origins
+    referrerPolicy: strict-origin-when-cross-origin
+    # hsts configs
+    stsSeconds: 63072000
+    stsIncludeSubdomains: true
+    stsPreload: true
+    forceSTSHeader: true
+    # block bots
+    customResponseHeaders:
+      X-Robots-Tag: "noindex, nofollow, noarchive, nosnippet, notranslate, noimageindex"
+      Cross-Origin-Opener-Policy: "same-origin"
+      Cross-Origin-Resource-Policy: "same-site"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxmox
+  namespace: traefik
+spec:
+  externalName: pve1.cryogence.org
+  type: ExternalName
+  ports:
+  - name: https
+    port: 8006
+    targetPort: 8006
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: proxmox
+  namespace: traefik
+spec:
+  entryPoints:
+    - websecure
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`pve.cryogence.io`)
+      services:
+        - name: proxmox
+          port: 8006
+          passHostHeader: true
+          scheme: https
+      middlewares:
+        - name: headers-pve
+          namespace: traefik
+  tls:
+    secretName: cert-pve-io

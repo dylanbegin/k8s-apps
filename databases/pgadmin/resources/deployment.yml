@@ -1,0 +1,140 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pgadmin-pvc
+  namespace: databases
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn-ssd
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgadmin
+  namespace: databases
+  labels:
+    app: pgadmin
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: pgadmin
+  template:
+    metadata:
+      labels:
+        app: pgadmin
+    spec:
+      securityContext:
+        runAsUser: 5050
+        runAsGroup: 5050
+        runAsNonRoot: true
+        fsGroup: 5050
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pgadmin
+          image: dpage/pgadmin4:9.20
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PGADMIN_LISTEN_ADDRESS
+              value: "0.0.0.0"
+            - name: PGADMIN_LISTEN_PORT
+              value: "8080"
+            - name: PGADMIN_CONFIG_ALLOW_SPECIAL_EMAIL_DOMAINS
+              value: "['cryogence.io']"
+            - name: PGADMIN_CONFIG_OAUTH2_AUTO_CREATE_USER
+              value: "True"
+            - name: PGADMIN_CUSTOM_CONFIG_DISTRO_FILE
+              value: "/var/lib/pgadmin/config_distro.py"
+            - name: PGADMIN_SERVER_JSON_FILE
+              value: "/var/lib/pgadmin/servers.json"
+            - name: PGADMIN_PREFERENCES_JSON_FILE
+              value: "/var/lib/pgadmin/preferences.json"
+            - name: PGADMIN_DEFAULT_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: pgadmin-secrets
+                  key: pgadmin-email
+            - name: PGADMIN_DEFAULT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pgadmin-secrets
+                  key: pgadmin-password
+            - name: PGADMIN_CONFIG_AUTHENTICATION_SOURCES
+              valueFrom:
+                secretKeyRef:
+                  name: pgadmin-secrets
+                  key: pgadmin-authsource
+            - name: PGADMIN_CONFIG_OAUTH2_CONFIG
+              valueFrom:
+                secretKeyRef:
+                  name: pgadmin-secrets
+                  key: pgadmin-oidc
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 2
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          volumeMounts:
+            - name: pgadmin-data
+              mountPath: /var/lib/pgadmin
+            - name: pgadmin-runtime
+              mountPath: /run/pgadmin
+            - name: pgadmin-tmp
+              mountPath: /tmp
+            - name: pgadmin-cm-servers
+              mountPath: /var/lib/pgadmin/servers.json
+              subPath: servers.json
+              readOnly: true
+            - name: pgadmin-cm-prefs
+              mountPath: /var/lib/pgadmin/preferences.json
+              subPath: preferences.json
+              readOnly: true
+      volumes:
+        - name: pgadmin-data
+          persistentVolumeClaim:
+            claimName: pgadmin-pvc
+        - name: pgadmin-runtime
+          emptyDir: {}
+        - name: pgadmin-tmp
+          emptyDir: {}
+        - name: pgadmin-cm-servers
+          configMap:
+            name: pgadmin-cm-servers
+        - name: pgadmin-cm-prefs
+          configMap:
+            name: pgadmin-cm-prefs
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgadmin
+  namespace: databases
+spec:
+  selector:
+    app: pgadmin
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+      targetPort: 8080
+  type: ClusterIP

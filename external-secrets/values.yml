@@ -1,0 +1,28 @@
+installCRDs: true
+crds:
+  createClusterExternalSecret: true
+  createClusterSecretStore: true
+  createSecretStore: true
+vault:
+  enableTokenCache: false
+podSecurityContext:
+  enabled: true
+  # fsGroup: 2000
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  enabled: true
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+  seccompProfile:
+    type: RuntimeDefault
+#resources:
+#  requests:
+#    cpu: 10m
+#    memory: 32Mi
+#  limits:
+#    cpu: 1
+#    memory: 128Mi

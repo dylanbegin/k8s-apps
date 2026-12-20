@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - resources/ns.yml
+  - resources/runtimeclass.yml
+
+helmCharts:
+  - name: nvidia-device-plugin
+    namespace: nvdp
+    releaseName: nvdp
+    repo: https://nvidia.github.io/k8s-device-plugin
+    version: 0.20.2
+    includeCRDs: true
+    valuesFile: values.yml

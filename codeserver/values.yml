@@ -1,0 +1,77 @@
+coder:
+  env:
+    - name: CODER_ACCESS_URL
+      value: "https://code.cryogence.io"
+    - name: CODER_PG_CONNECTION_URL
+      valueFrom:
+        secretKeyRef:
+          name: codeserver-secrets
+          key: codeserver-dburl
+    #smtp configs
+    - name: CODER_EMAIL_SMARTHOST
+      value: "smtp.protonmail.ch:587"
+    - name: CODER_EMAIL_FROM
+      value: "Coder no-reply@cryogence.io"
+    - name: CODER_EMAIL_HELLO
+      value: "code.cryogence.io"
+    - name: CODER_EMAIL_AUTH_USERNAME
+      value: "no-reply@cryogence.io"
+    - name: CODER_EMAIL_AUTH_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: codeserver-secrets
+          key: codeserver-emailtoken
+    - name: CODER_EMAIL_TLS_STARTTLS
+      value: "true"
+    #oidc configs
+    - name: CODER_OAUTH2_GITHUB_DEFAULT_PROVIDER_ENABLE
+      value: "false" #we want to disable github oath
+    - name: CODER_OIDC_ISSUER_URL
+      value: "https://auth.cryogence.io/application/o/coder/"
+    - name: CODER_OIDC_EMAIL_DOMAIN
+      value: "cryogence.io"
+    - name: CODER_OIDC_IGNORE_EMAIL_VERIFIED
+      value: "true"
+    - name: CODER_OIDC_SCOPES
+      value: "openid,profile,email,offline_access"
+    - name: CODER_OIDC_SIGN_IN_TEXT
+      value: "Cryogence SSO Login"
+    - name: CODER_OIDC_ICON_URL
+      value: "https://auth.cryogence.io/static/dist/assets/icons/icon.svg"
+    - name: CODER_OIDC_CLIENT_ID
+      valueFrom:
+        secretKeyRef:
+          name: codeserver-secrets
+          key: codeserver-clientid
+    - name: CODER_OIDC_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: codeserver-secrets
+          key: codeserver-client-secret
+  image:
+    tag: "v2.39.7" #must be set
+  resources:
+    requests:
+      cpu: 200m
+      memory: 128Mi
+    limits:
+      cpu: 4
+      memory: 4Gi
+  podSecurityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    runAsNonRoot: true
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    supplementalGroups: [4000]
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    privileged: false
+    readOnlyRootFilesystem: null
+    capabilities:
+      drop:
+        - ALL
+  service:
+    type: ClusterIP #use traefik

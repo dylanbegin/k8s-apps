@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: unifi-mongo-data-pvc
+  namespace: unifi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn-ssd
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unifi-mongo
+  namespace: unifi
+  labels:
+    app: unifi-mongo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: unifi-mongo
+  template:
+    metadata:
+      labels:
+        app: unifi-mongo
+    spec:
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        runAsNonRoot: true
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: unifi-mongo
+          image: mongo:8.3.18-noble
+          imagePullPolicy: IfNotPresent
+          #command: ["--wiredTigerCacheSizeGB 0.5"]
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              value: root
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: unifi-secrets
+                  key: unifi-password
+            - name: MONGO_USER
+              value: unifi #can't change
+            - name: MONGO_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: unifi-secrets
+                  key: unifi-password
+            - name: MONGO_DBNAME
+              value: unifi
+            - name: MONGO_AUTHSOURCE
+              value: admin
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 1
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - containerPort: 27017
+              name: tcp
+              protocol: TCP
+          volumeMounts:
+            - name: unifi-mongo-data
+              mountPath: /data/db
+            - name: unifi-mongo-tmp
+              mountPath: /tmp
+            - name: unifi-mongo-cm
+              mountPath: /docker-entrypoint-initdb.d/
+              readOnly: true
+      volumes:
+        - name: unifi-mongo-data
+          persistentVolumeClaim:
+            claimName: unifi-mongo-data-pvc
+        - name: unifi-mongo-tmp
+          emptyDir: {}
+        - name: unifi-mongo-cm
+          configMap:
+            name: unifi-mongo-cm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: unifi-mongo
+  namespace: unifi
+spec:
+  selector:
+    app: unifi-mongo
+  ports:
+    - name: tcp
+      port: 27017
+      protocol: TCP
+      targetPort: 27017
+  clusterIP: None

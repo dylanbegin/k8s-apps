@@ -1,0 +1,97 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-rss-io
+  namespace: freshrss
+spec:
+  secretName: cert-rss-io
+  issuerRef:
+    name: le-prod
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    encoding: PKCS8
+    size: 384
+  commonName: "rss.cryogence.io"
+  dnsNames:
+  - "rss.cryogence.io"
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: headers-rss
+  namespace: freshrss
+spec:
+  headers:
+    # prevent MIME-type sniffing
+    contentTypeNosniff: true
+    # clickjacking protection
+    frameDeny: true
+    contentSecurityPolicy: >-
+      base-uri 'self';
+      connect-src 'self';
+      default-src 'self';
+      font-src 'self';
+      form-action 'self';
+      frame-ancestors 'self';
+      frame-src 'none';
+      img-src 'self' data: https:;
+      manifest-src 'self';
+      media-src 'self';
+      object-src 'none';
+      style-src 'self';
+      worker-src 'self';
+      upgrade-insecure-requests
+    # restrict browser features
+    # set to (self) as needed.
+    permissionsPolicy: >-
+      accelerometer=(),
+      bluetooth=(),
+      camera=(),
+      geolocation=(),
+      gyroscope=(),
+      interest-cohort=(),
+      magnetometer=(),
+      microphone=(),
+      midi=(),
+      payment=(),
+      picture-in-picture=(),
+      publickey-credentials-get=(),
+      screen-wake-lock=(),
+      serial=(),
+      usb=(),
+      vr=()
+    # dont leak url paths to other origins
+    referrerPolicy: strict-origin-when-cross-origin
+    # hsts configs
+    stsSeconds: 63072000
+    stsIncludeSubdomains: true
+    stsPreload: true
+    forceSTSHeader: true
+    # block bots
+    customResponseHeaders:
+      X-Robots-Tag: "noindex, nofollow, noarchive, nosnippet, notranslate, noimageindex"
+      Cross-Origin-Opener-Policy: "same-origin"
+      Cross-Origin-Resource-Policy: "same-site"
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: freshrss
+  namespace: freshrss
+spec:
+  entryPoints:
+    - websecure
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`rss.cryogence.io`)
+      services:
+        - name: freshrss
+          port: 80
+          scheme: http
+      middlewares:
+        - name: headers-rss
+          namespace: freshrss
+  tls:
+    secretName: cert-rss-io

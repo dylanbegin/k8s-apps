@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homelable-cm-env
+  namespace: homelable
+data:
+  AUTH_MODE: "local"
+  AUTH_USERNAME: "svchomelable"
+  AUTH_PASSWORD_HASH: '$2b$12$ANnP5QMb.dS2BRduT2Zadeqgz6PGJINdJOYxxJ8I7O9p7.rKFuCke'
+  CORS_ORIGINS: "['http://localhost:5173','http://homelable-frontend.homelable.svc.cluster.local:80']"
+  SCANNER_RANGES: "['10.10.10.0/24','10.10.20.0/24']"
+  SQLITE_PATH: "/app/data/homelab.db"
+  SECRET_KEY: "change_me_in_production"
+  SQLITE_PATH: "./data/homelab.db"
+  AUTH_USERNAME: "admin"
+  AUTH_PASSWORD_HASH: '$2b$12$RtMbyw17l4N5UGzeXMNAWuzCaVV.XFBY7ZetWheQhxcBDcxahapkG'
+  SCANNER_RANGES: "['10.10.10.0/24']"
+  SCANNER_HTTP_RANGES: "[]"
+  SCANNER_HTTP_PROBE_ENABLED: "false"
+  SCANNER_HTTP_VERIFY_TLS: "false"
+  STATUS_CHECKER_INTERVAL: "60"
+  MCP_API_KEY: "mcp_sk_changeme"
+  MCP_SERVICE_KEY: "svc_changeme"

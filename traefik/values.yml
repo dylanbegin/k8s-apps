@@ -1,0 +1,89 @@
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+  aliasHeadersStrategy: reject
+additionalArguments:
+  - --serversTransport.insecureSkipVerify=true
+deployment:
+  enabled: true
+  replicas: 2
+gateway:
+  enabled: false
+gatewayClass:
+  enabled: false
+ports:
+  web:
+    port: 8000
+    expose:
+      default: true
+    exposedPort: 80
+    protocol: TCP
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    enabled: true
+    port: 8443
+    expose:
+      default: true
+    exposedPort: 443
+    protocol: TCP
+    http3:
+      enabled: true
+      advertisedPort: 4443
+    http:
+      encodedCharacters:
+        allowEncodedSlash: false
+        allowEncodedBackSlash: false
+        allowEncodedNullCharacter: false
+        allowEncodedSemicolon: false 
+        allowEncodedPercent: false 
+        allowEncodedQuestionMark: false 
+        allowEncodedHash: false
+      tls:
+        enabled: true
+ingressRoute:
+  dashboard:
+    enabled: false
+providers:
+  kubernetesCRD:
+    enabled: true
+    allowCrossNamespace: true #req for authentik
+    allowExternalNameServices: true
+    safeNaming: true
+  kubernetesIngress:
+    enabled: true
+    publishedService:
+      enabled: true
+    allowExternalNameServices: true
+log:
+  level: INFO
+rbac:
+  enabled: true
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  readOnlyRootFilesystem: true
+podSecurityContext:
+  runAsGroup: 65532
+  runAsNonRoot: true
+  runAsUser: 65532
+  seccompProfile:
+    type: RuntimeDefault
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 1
+    memory: 1Gi
+service:
+  enabled: true
+  spec:
+    type: LoadBalancer
+  annotations:
+    io.cilium/lb-ipam-ips: "10.10.10.100"

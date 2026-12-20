@@ -1,0 +1,75 @@
+fullnameOverride: vaultwarden
+domain: https://pass.cryogence.io
+admin:
+  existingSecret: vaultwarden-secrets
+  existingSecretTokenKey: vaultwarden-token
+smtp:
+  enabled: true
+  host: smtp.protonmail.ch
+  port: 587
+  from: no-reply@cryogence.io
+  fromName: Vaultwarden
+  security: starttls
+  username: no-reply@cryogence.io
+  authMechanism: Plain
+  heloName: pass.cryogence.io
+  existingSecret: vaultwarden-secrets
+  existingSecretPasswordKey: vaultwarden-emailtoken
+database:
+  mode: external
+  external:
+    vendor: postgres
+    host: postgres.databases.svc.cluster.local
+    port: 5432
+    name: vaultwarden
+    username: svcvaultwarden
+    existingSecret: vaultwarden-secrets
+    existingSecretUrlKey: vaultwarden-dburl
+data:
+  persistence:
+    enabled: true
+    storageClass: longhorn-ssd
+    size: 5Gi
+externalSecrets:
+  enabled: true
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    creationPolicy: Owner
+  data:
+    - secretKey: vaultwarden-dburl
+      remoteRef:
+        key: secrets-v2/data/vaultwarden
+        property: db-url
+    - secretKey: vaultwarden-token
+      remoteRef:
+        key: secrets-v2/data/vaultwarden
+        property: token
+    - secretKey: vaultwarden-emailtoken
+      remoteRef:
+        key: secrets-v2/data/proton-noreply
+        property: smtp-token
+podSecurityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  privileged: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 1
+    memory: 1Gi

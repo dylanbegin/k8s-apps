@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - resources/ns.yml
+
+helmCharts:
+  - name: postgresql
+    namespace: databases
+    releaseName: postgres
+    repo: https://repo.helmforge.dev
+    version: 3.0.0
+    includeCRDs: true
+    valuesFile: values.yml
+
+#https://github.com/kubernetes-sigs/kustomize/issues/6058
+patches:
+  - target:
+      kind: "^(ConfigMap|Secret|ExternalSecret|Service|PersistentVolumeClaim|Deployment|StatefulSet)$"
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: databases

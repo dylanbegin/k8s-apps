@@ -1,0 +1,40 @@
+architecture: standalone
+fullnameOverride: postgres
+auth:
+  database: nothing
+  username: svcpostgres
+  existingSecret: postgres-secrets
+podSecurityContext:
+  fsGroup: 999
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  runAsUser: 999
+  runAsGroup: 999
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+externalSecrets:
+  enabled: true
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  auth:
+    enabled: true
+    targetName: postgres-secrets
+    postgresPasswordRemoteRef:
+      key: secrets-v2/data/postgres
+      property: password
+    userPasswordRemoteRef:
+      key: secrets-v2/data/postgres
+      property: password
+standalone:
+  resourcesPreset: small
+  persistence:
+    enabled: true
+    storageClass: longhorn-ssd
+    size: 100Gi
