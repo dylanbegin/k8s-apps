@@ -7,7 +7,7 @@ data:
   TZ: "America/Los_Angeles"
   FRESHRSS_ENV: "production"
   TRUSTED_PROXY: "10.244.0.0/16 10.96.0.0/12"
-  CRON_MIN: "'0 */6 * * *'"
+  CRON_MIN: "*/20"
   BASE_URL: "https://rss.cryogence.io"
   DB_HOST: "postgres.databases.svc.cluster.local"
   DB_BASE: "freshrss"
