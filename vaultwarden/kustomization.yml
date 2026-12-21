@@ -17,7 +17,7 @@ helmCharts:
 #https://github.com/kubernetes-sigs/kustomize/issues/6058
 patches:
   - target:
-      kind: "^(ConfigMap|Secret|ExternalSecret|Service|PersistentVolumeClaim|Deployment|StatefulSet)$"
+      kind: "^(ConfigMap|Deployment|ExternalSecret|PersistentVolumeClaim|Secret|Service|ServiceAccount|StatefulSet)$"
     patch: |-
       - op: add
         path: /metadata/namespace

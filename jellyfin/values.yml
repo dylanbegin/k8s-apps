@@ -1,0 +1,57 @@
+replicaCount: 1
+podSecurityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  fsGroup: 2000
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+runtimeClassName: nvidia
+service:
+  portName: http
+  port: 8096
+  type: ClusterIP
+resources:
+  requests:
+    cpu: 200m
+    memory: 128Mi
+  limits:
+    nvidia.com/gpu: 1
+    cpu: 6
+    memory: 6Gi
+jellyfin:
+  env:
+    - name: JELLYFIN_PublishedServerUrl
+      value: "https://tv.cryogence.io"
+persistence:
+  config:
+    enabled: true
+    type: pvc
+    size: 20Gi
+    storageClass: longhorn-ssd
+    readOnly: false
+    accessMode: ReadWriteOnce
+  cache:
+    enabled: true
+    type: pvc
+    size: 50Gi
+    storageClass: longhorn-cache
+    readOnly: false
+    accessMode: ReadWriteOnce
+  media:
+    enabled: true
+    type: nfs
+    size: ""
+    storageClass: jellyfin-media-nfs
+    nfsServer: nas.cryogence.org
+    nfsPath: /mnt/zpool/ark/data/media
+    readOnly: true
+    accessMode: ReadWriteMany
