@@ -1,6 +1,5 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: nextcloud
 
 resources:
   - resources/ns.yml
@@ -10,8 +9,8 @@ resources:
 helmCharts:
   - name: nextcloud
     repo: https://nextcloud.github.io/helm/
-    version: 9.4.0 
-    releaseName: "nextcloud"
+    version: 9.4.7
+    releaseName: nextcloud
     namespace: nextcloud
     includeCRDs: true
     valuesFile: values.yml
@@ -20,9 +19,22 @@ helmCharts:
 # ref: https://github.com/nextcloud/helm/pull/792
 patches:
   - target:
-      kind: "^(ConfigMap|Service|PersistentVolumeClaim|Deployment)$"
+      kind: "^(ConfigMap|CronJob|Deployment|PersistentVolumeClaim|Secret|Service|ServiceAccount|StatefulSet)$"
       name: "^nextcloud.*$"
     patch: |-
       - op: add
         path: /metadata/namespace
         value: nextcloud
+  # Need to mount php-confd because of rootless mode.
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: nextcloud
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value:
+          name: php-confd
+          mountPath: /usr/local/etc/php/conf.d/redis-session.ini
+          subPath: redis-session.ini

@@ -10,7 +10,7 @@ spec:
     kind: ClusterIssuer
   privateKey:
     algorithm: ECDSA
-    encoding: PKCS1
+    encoding: PKCS8
     size: 384
   commonName: "drive.cryogence.io"
   dnsNames:
@@ -68,7 +68,8 @@ spec:
     forceSTSHeader: true
     # block bots
     customResponseHeaders:
-      X-Robots-Tag: "noindex, nofollow, noarchive, nosnippet, notranslate, noimageindex"
+      X-Robots-Tag: "noindex, nofollow"
+      X-Frame-Options: "SAMEORIGIN"
       Cross-Origin-Opener-Policy: "same-origin"
       Cross-Origin-Resource-Policy: "same-site"
 ---
@@ -91,6 +92,7 @@ metadata:
 spec:
   entryPoints:
     - websecure
+    - web
   routes:
     - kind: Rule
       match: Host(`drive.cryogence.io`)
