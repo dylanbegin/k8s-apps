@@ -11,19 +11,6 @@ spec:
     requests:
       storage: 20Gi
 ---
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: navidrome-music-nfs
-  namespace: navidrome
-spec:
-  accessModes:
-    - ReadWriteMany
-  storageClassName: navidrome-music-nfs
-  resources:
-    requests:
-      storage: 500Gi
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -43,20 +30,15 @@ spec:
       labels:
         app: navidrome
     spec:
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: navidrome
-          image: deluan/navidrome:0.63.1
+          image: deluan/navidrome:0.66.0
           imagePullPolicy: IfNotPresent
-          ports:
-            - containerPort: 4533
-              name: http
-              protocol: TCP
-          volumeMounts:
-            - name: navidrome-data
-              mountPath: /data
-            - name: navidrome-music
-              mountPath: /music
-              readOnly: true
           env:
             - name: ND_BASEURL
               valueFrom:
@@ -75,21 +57,47 @@ spec:
                   key: navidrome-lastfm-secret
           envFrom:
             - configMapRef:
-                name: navidrome-cm-env
+                name: navidrome-cm
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            privileged: false
+            capabilities:
+              drop: [ALL]
           resources:
             requests:
               cpu: 200m
               memory: 128Mi
             limits:
-              cpu: 4
-              memory: 4Gi
+              cpu: 2
+              memory: 2Gi
+          ports:
+            - containerPort: 4533
+              name: http
+              protocol: TCP
+          volumeMounts:
+            - name: navidrome-data
+              mountPath: /data
+            - name: navidrome-music
+              mountPath: /music
+              readOnly: true
+            - name: navidrome-tmp
+              mountPath: /tmp
       volumes:
         - name: navidrome-data
           persistentVolumeClaim:
             claimName: navidrome-data-pvc
         - name: navidrome-music
-          persistentVolumeClaim:
-            claimName: navidrome-music-nfs
+          nfs:
+            server: nas.cryogence.org
+            path: /mnt/zpool/ark/data/media/music
+            readOnly: true
+        - name: navidrome-tmp
+          emptyDir:
+            sizeLimit: 1Gi
 ---
 apiVersion: v1
 kind: Service
