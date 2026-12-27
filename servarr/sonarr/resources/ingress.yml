@@ -1,25 +1,25 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: cert-prowlarr-io
+  name: cert-sonarr-io
   namespace: servarr
 spec:
-  secretName: cert-prowlarr-io
+  secretName: cert-sonarr-io
   issuerRef:
     name: le-prod
     kind: ClusterIssuer
   privateKey:
     algorithm: ECDSA
-    encoding: PKCS1
+    encoding: PKCS8
     size: 384
-  commonName: "prowlarr.cryogence.io"
+  commonName: "sonarr.cryogence.io"
   dnsNames:
-  - "prowlarr.cryogence.io"
+  - "sonarr.cryogence.io"
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: headers-prowlarr
+  name: headers-sonarr
   namespace: servarr
 spec:
   headers:
@@ -75,22 +75,23 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: prowlarr-webui
+  name: sonarr
   namespace: servarr
 spec:
   entryPoints:
     - websecure
+    - web
   routes:
     - kind: Rule
-      match: Host(`prowlarr.cryogence.io`)
+      match: Host(`sonarr.cryogence.io`)
       services:
-        - name: prowlarr
-          port: 9696
+        - name: sonarr
+          port: 8989
           scheme: http
       middlewares:
-        - name: headers-prowlarr
+        - name: headers-sonarr
           namespace: servarr
         - name: headers-authfwd
           namespace: authentik
   tls:
-    secretName: cert-prowlarr-io
+    secretName: cert-sonarr-io

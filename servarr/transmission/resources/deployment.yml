@@ -11,19 +11,6 @@ spec:
     requests:
       storage: 10Gi
 ---
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: transmission-data-nfs
-  namespace: servarr
-spec:
-  accessModes:
-    - ReadWriteMany
-  storageClassName: transmission-data-nfs
-  resources:
-    requests:
-      storage: 2Ti
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -45,17 +32,8 @@ spec:
     spec:
       containers:
         - name: transmission
-          image: lscr.io/linuxserver/transmission:4.0.6
+          image: lscr.io/linuxserver/transmission:4.1.5
           imagePullPolicy: IfNotPresent
-          ports:
-            - containerPort: 9091
-              name: http
-              protocol: TCP
-          volumeMounts:
-            - name: transmission-config
-              mountPath: /config
-            - name: transmission-data
-              mountPath: /data/torrents
           env:
             - name: PUID
               value: "1000"
@@ -72,15 +50,25 @@ spec:
               cpu: 200m
               memory: 128Mi
             limits:
-              cpu: 6
-              memory: 6Gi
+              cpu: 2
+              memory: 2Gi
+          ports:
+            - containerPort: 9091
+              name: http
+              protocol: TCP
+          volumeMounts:
+            - name: transmission-config
+              mountPath: /config
+            - name: transmission-data
+              mountPath: /data/torrents
       volumes:
         - name: transmission-config
           persistentVolumeClaim:
             claimName: transmission-config-pvc
         - name: transmission-data
-          persistentVolumeClaim:
-            claimName: transmission-data-nfs
+          nfs:
+            server: nas.cryogence.org
+            path: /mnt/zpool/ark/data/torrents
 ---
 apiVersion: v1
 kind: Service

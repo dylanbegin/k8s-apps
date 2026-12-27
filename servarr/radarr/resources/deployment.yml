@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: lidarr-config-pvc
+  name: radarr-config-pvc
   namespace: servarr
 spec:
   accessModes:
@@ -11,51 +11,29 @@ spec:
     requests:
       storage: 10Gi
 ---
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: lidarr-data-nfs
-  namespace: servarr
-spec:
-  accessModes:
-    - ReadWriteMany
-  storageClassName: lidarr-data-nfs
-  resources:
-    requests:
-      storage: 2Ti
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: lidarr
+  name: radarr
   namespace: servarr
   labels:
-    app: lidarr
+    app: radarr
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: lidarr
+      app: radarr
   template:
     metadata:
       labels:
-        app: lidarr
+        app: radarr
     spec:
       containers:
-        - name: lidarr
-          image: lscr.io/linuxserver/lidarr:2.9.6
+        - name: radarr
+          image: lscr.io/linuxserver/radarr:7.1.2
           imagePullPolicy: IfNotPresent
-          ports:
-            - containerPort: 8686
-              name: http
-              protocol: TCP
-          volumeMounts:
-            - name: lidarr-config
-              mountPath: /config
-            - name: lidarr-data
-              mountPath: /data
           env:
             - name: PUID
               value: "1000"
@@ -68,27 +46,37 @@ spec:
               cpu: 200m
               memory: 128Mi
             limits:
-              cpu: 6
-              memory: 4Gi
+              cpu: 1
+              memory: 1Gi
+          ports:
+            - containerPort: 7878
+              name: http
+              protocol: TCP
+          volumeMounts:
+            - name: radarr-config
+              mountPath: /config
+            - name: radarr-data
+              mountPath: /data
       volumes:
-        - name: lidarr-config
+        - name: radarr-config
           persistentVolumeClaim:
-            claimName: lidarr-config-pvc
-        - name: lidarr-data
-          persistentVolumeClaim:
-            claimName: lidarr-data-nfs
+            claimName: radarr-config-pvc
+        - name: radarr-data
+          nfs:
+            server: nas.cryogence.org
+            path: /mnt/zpool/ark/data
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: lidarr
+  name: radarr
   namespace: servarr
 spec:
   selector:
-    app: lidarr
+    app: radarr
   ports:
     - name: http
-      port: 8686
+      port: 7878
       protocol: TCP
-      targetPort: 8686
+      targetPort: 7878
   type: ClusterIP

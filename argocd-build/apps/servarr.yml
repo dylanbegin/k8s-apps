@@ -1,16 +1,118 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: servarr
+  name: transmission
   namespace: argocd
   labels:
     name: apps
   annotations:
-    argocd.argoproj.io/sync-wave: '1120'
+    argocd.argoproj.io/sync-wave: '1121'
 spec:
   project: production
   source:
-    path: servarr
+    path: servarr/transmission
+    repoURL: https://github.com/dylanbegin/k8s-apps.git
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: servarr
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 1m
+        maxDuration: 16m
+        factor: 2
+    syncOptions:
+    - CreateNamespace=true
+    - ServerSideApply=true
+    - ApplyOutOfSyncOnly=true
+    - RespectIgnoreDifferences=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prowlarr
+  namespace: argocd
+  labels:
+    name: apps
+  annotations:
+    argocd.argoproj.io/sync-wave: '1122'
+spec:
+  project: production
+  source:
+    path: servarr/prowlarr
+    repoURL: https://github.com/dylanbegin/k8s-apps.git
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: servarr
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 1m
+        maxDuration: 16m
+        factor: 2
+    syncOptions:
+    - CreateNamespace=true
+    - ServerSideApply=true
+    - ApplyOutOfSyncOnly=true
+    - RespectIgnoreDifferences=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: radarr
+  namespace: argocd
+  labels:
+    name: apps
+  annotations:
+    argocd.argoproj.io/sync-wave: '1123'
+spec:
+  project: production
+  source:
+    path: servarr/radarr
+    repoURL: https://github.com/dylanbegin/k8s-apps.git
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: servarr
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 1m
+        maxDuration: 16m
+        factor: 2
+    syncOptions:
+    - CreateNamespace=true
+    - ServerSideApply=true
+    - ApplyOutOfSyncOnly=true
+    - RespectIgnoreDifferences=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sonarr
+  namespace: argocd
+  labels:
+    name: apps
+  annotations:
+    argocd.argoproj.io/sync-wave: '1124'
+spec:
+  project: production
+  source:
+    path: servarr/sonarr
     repoURL: https://github.com/dylanbegin/k8s-apps.git
     targetRevision: HEAD
   destination:

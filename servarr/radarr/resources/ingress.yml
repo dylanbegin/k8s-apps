@@ -1,25 +1,25 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: cert-lidarr-io
+  name: cert-radarr-io
   namespace: servarr
 spec:
-  secretName: cert-lidarr-io
+  secretName: cert-radarr-io
   issuerRef:
     name: le-prod
     kind: ClusterIssuer
   privateKey:
     algorithm: ECDSA
-    encoding: PKCS1
+    encoding: PKCS8
     size: 384
-  commonName: "lidarr.cryogence.io"
+  commonName: "radarr.cryogence.io"
   dnsNames:
-  - "lidarr.cryogence.io"
+  - "radarr.cryogence.io"
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: headers-lidarr
+  name: headers-radarr
   namespace: servarr
 spec:
   headers:
@@ -75,22 +75,23 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: lidarr-webui
+  name: radarr
   namespace: servarr
 spec:
   entryPoints:
     - websecure
+    - web
   routes:
     - kind: Rule
-      match: Host(`lidarr.cryogence.io`)
+      match: Host(`radarr.cryogence.io`)
       services:
-        - name: lidarr
-          port: 8686
+        - name: radarr
+          port: 7878
           scheme: http
       middlewares:
-        - name: headers-lidarr
+        - name: headers-radarr
           namespace: servarr
         - name: headers-authfwd
           namespace: authentik
   tls:
-    secretName: cert-lidarr-io
+    secretName: cert-radarr-io
