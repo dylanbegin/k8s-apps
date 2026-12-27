@@ -6,7 +6,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: longhorn-ssd
+  storageClassName: longhorn-cache
   resources:
     requests:
       storage: 1Gi
@@ -31,14 +31,28 @@ spec:
         app: redis
     spec:
       securityContext:
-        runAsUser: 999
-        runAsGroup: 1000
         fsGroup: 1000
-        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: redis
-          image: redis:8-alpine
+          image: redis:8.8.6-alpine
           imagePullPolicy: IfNotPresent
+          command: ["redis-server", "--protected-mode no", "--save 60 1", "--loglevel warning"]
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 1
+              memory: 1Gi
           ports:
             - containerPort: 6379
               name: tcp
@@ -46,20 +60,6 @@ spec:
           volumeMounts:
             - name: redis-data
               mountPath: /data
-          command: ["redis-server", "--protected-mode no", "--save 60 1", "--loglevel warning"]
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop: ["ALL"]
-            seccompProfile:
-              type: RuntimeDefault
-          resources:
-            requests:
-              cpu: 100m
-              memory: 64Mi
-            limits:
-              cpu: 2
-              memory: 1Gi
       volumes:
         - name: redis-data
           persistentVolumeClaim:
@@ -78,4 +78,5 @@ spec:
       port: 6379
       protocol: TCP
       targetPort: 6379
- 
+  type: ClusterIP
+  clusterIP:

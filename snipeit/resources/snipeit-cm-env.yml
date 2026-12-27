@@ -1,19 +1,19 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: snipeit-cm-env
+  name: snipeit-cm
   namespace: snipeit
 data:
   # BASIC APP SETTINGS
   APP_ENV: "production"
   APP_DEBUG: "false"
   APP_URL: "https://sam.cryogence.io"
-  APP_PORT: "8000"
+  #APP_PORT: "8000"
   APP_TIMEZONE: "America/Los_Angeles"
   APP_LOCALE: "en-US"
   MAX_RESULTS: "500"
   # SECURITY HEADER SETTINGS
-  APP_TRUSTED_PROXIES: "10.0.0.0/8"
+  APP_TRUSTED_PROXIES: "10.244.0.0/16,10.96.0.0/12"
   APP_ALLOW_INSECURE_HOSTS: "true"
   # DATABASE SETTINGS
   DB_CONNECTION: "mysql"

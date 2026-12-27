@@ -32,8 +32,34 @@ spec:
     spec:
       containers:
         - name: snipeit
-          image: snipe/snipe-it:v8.7.2-alpine
+          image: snipe/snipe-it:v8.8.7-alpine
           imagePullPolicy: IfNotPresent
+          env:
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: snipeit-secrets
+                  key: snipeit-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: snipeit-secrets
+                  key: snipeit-password
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: snipeit-secrets
+                  key: snipeit-appkey
+          envFrom:
+            - configMapRef:
+                name: snipeit-cm
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 2
+              memory: 2Gi
           ports:
             - containerPort: 80
               name: http
@@ -41,32 +67,6 @@ spec:
           volumeMounts:
             - name: snipeit-data
               mountPath: /var/lib/snipeit
-          env:
-            - name: DB_USERNAME
-              valueFrom:
-                secretKeyRef:
-                  name: snipeit-user
-                  key: snipeit-username
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: snipeit-user
-                  key: snipeit-password
-            - name: APP_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: snipeit-user
-                  key: snipeit-appkey
-          envFrom:
-            - configMapRef:
-                name: snipeit-cm-env
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 4
-              memory: 2Gi
       volumes:
         - name: snipeit-data
           persistentVolumeClaim:
@@ -75,7 +75,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: snipeit-http
+  name: snipeit
   namespace: snipeit
 spec:
   selector:

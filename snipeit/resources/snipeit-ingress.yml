@@ -10,7 +10,7 @@ spec:
     kind: ClusterIssuer
   privateKey:
     algorithm: ECDSA
-    encoding: PKCS1
+    encoding: PKCS8
     size: 384
   commonName: "sam.cryogence.io"
   dnsNames:
@@ -75,16 +75,17 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: snipeit-webui
+  name: snipeit
   namespace: snipeit
 spec:
   entryPoints:
     - websecure
+    - web
   routes:
     - kind: Rule
       match: Host(`sam.cryogence.io`)
       services:
-        - name: snipeit-http
+        - name: snipeit
           port: 80
           scheme: http
       middlewares:
