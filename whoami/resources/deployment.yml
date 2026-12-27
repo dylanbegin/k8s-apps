@@ -18,13 +18,26 @@ spec:
       labels:
         app: whoami
     spec:
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: whoami
           image: traefik/whoami
-          ports:
-            - containerPort: 80
-              name: http
-              protocol: TCP
+          env:
+            - name: WHOAMI_PORT_NUMBER
+              value: "8080"
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            privileged: false
+            capabilities:
+              drop: [ALL]
           resources:
             requests:
               cpu: 200m
@@ -32,6 +45,10 @@ spec:
             limits:
               cpu: 1
               memory: 512Mi
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
 ---
 # whoami-service.yaml
 apiVersion: v1
@@ -44,7 +61,7 @@ spec:
     app: whoami
   ports:
     - name: http
-      port: 80
+      port: 8080
       protocol: TCP
-      targetPort: 80
+      targetPort: 8080
   type: ClusterIP

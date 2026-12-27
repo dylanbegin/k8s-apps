@@ -10,7 +10,7 @@ spec:
     kind: ClusterIssuer
   privateKey:
     algorithm: ECDSA
-    encoding: PKCS1
+    encoding: PKCS8
     size: 384
   commonName: "who.cryogence.io"
   dnsNames:
@@ -19,17 +19,18 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: whoami-http
+  name: whoami
   namespace: whoami
 spec:
   entryPoints:
     - websecure
+    - web
   routes:
     - kind: Rule
       match: Host(`who.cryogence.io`)
       services:
         - name: whoami
-          port: 80
+          port: 8080
           scheme: http
   tls:
     secretName: cert-who-io
