@@ -17,51 +17,90 @@ metadata:
   name: homelable-backend
   namespace: homelable
   labels:
-    app: homelable
+    app: homelable-backend
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: homelable
+      app: homelable-backend
   template:
     metadata:
       labels:
-        app: homelable
+        app: homelable-backend
     spec:
       securityContext:
-        runAsUser: 1000
-        runAsGroup: 1000
         fsGroup: 1000
-        fsGroupChangePolicy: "OnRootMismatch"
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: homelable-backend
-          image: ghcr.io/pouzor/homelable-backend:3.6
+          image: ghcr.io/pouzor/homelable-backend:4.0.0
           imagePullPolicy: IfNotPresent
-          ports:
-            - containerPort: 8000
-              name: http
-              protocol: TCP
-          volumeMounts:
-            - name: homelable-backend
-              mountPath: /app/data
           env:
             - name: SECRET_KEY
               valueFrom:
                 secretKeyRef:
-                  name: homelable
+                  name: homelable-secrets
                   key: homelable-secret-key
+            - name: OIDC_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: homelable-secrets
+                  key: homelable-clientid
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: homelable-secrets
+                  key: homelable-client-secret
+            - name: PROXMOX_TOKEN_ID
+              valueFrom:
+                secretKeyRef:
+                  name: homelable-secrets
+                  key: homelable-pve-tokenid
+            - name: PROXMOX_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: homelable-secrets
+                  key: homelable-pve-token-secret
+            - name: OPNSENSE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: homelable-secrets
+                  key: homelable-opnsense-key
+            - name: OPNSENSE_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: homelable-secrets
+                  key: homelable-opnsense-secret
           envFrom:
             - configMapRef:
-                name: homelable-cm-env
+                name: homelable-cm
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            privileged: false
+            capabilities:
+              drop: [ALL]
           resources:
             requests:
               cpu: 100m
               memory: 128Mi
             limits:
-              cpu: 1
-              memory: 1Gi
+              cpu: 2
+              memory: 2Gi
+          ports:
+            - containerPort: 8000
+              name: api
+              protocol: TCP
+          volumeMounts:
+            - name: homelable-backend
+              mountPath: /app/data
       volumes:
         - name: homelable-backend
           persistentVolumeClaim:
@@ -74,10 +113,11 @@ metadata:
   namespace: homelable
 spec:
   selector:
-    app: homelable
+    app: homelable-backend
   ports:
-    - name: http
+    - name: api
       port: 8000
       protocol: TCP
       targetPort: 8000
   type: ClusterIP
+  clusterIP:

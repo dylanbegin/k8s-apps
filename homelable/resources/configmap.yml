@@ -1,23 +1,23 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: homelable-cm-env
+  name: homelable-cm
   namespace: homelable
 data:
-  AUTH_MODE: "local"
-  AUTH_USERNAME: "svchomelable"
-  AUTH_PASSWORD_HASH: '$2b$12$ANnP5QMb.dS2BRduT2Zadeqgz6PGJINdJOYxxJ8I7O9p7.rKFuCke'
-  CORS_ORIGINS: "['http://localhost:5173','http://homelable-frontend.homelable.svc.cluster.local:80']"
-  SCANNER_RANGES: "['10.10.10.0/24','10.10.20.0/24']"
+  AUTH_MODE: oidc
+  OIDC_DISCOVERY_URL: "https://auth.cryogence.io/application/o/homelable/.well-known/openid-configuration"
+  OIDC_REDIRECT_URI: "https://lab.cryogence.io/api/v1/auth/oidc/callback"
+  OIDC_SCOPES: "openid profile email"
+  OIDC_COOKIE_SECURE: "false"
+  OIDC_SESSION_EXPIRE_MINUTES: "480"
+  OIDC_TRANSACTION_EXPIRE_SECONDS: "600"
+  CORS_ORIGINS: "[\"http://localhost:5173\",\"http://homelable-frontend.homelable.svc.cluster.local:80\",\"https://lab.cryogence.io:443\",\"https://lab.cryogence.io\"]"
+  UVICORN_PORT: "8000"
   SQLITE_PATH: "/app/data/homelab.db"
-  SECRET_KEY: "change_me_in_production"
-  SQLITE_PATH: "./data/homelab.db"
-  AUTH_USERNAME: "admin"
-  AUTH_PASSWORD_HASH: '$2b$12$RtMbyw17l4N5UGzeXMNAWuzCaVV.XFBY7ZetWheQhxcBDcxahapkG'
-  SCANNER_RANGES: "['10.10.10.0/24']"
-  SCANNER_HTTP_RANGES: "[]"
-  SCANNER_HTTP_PROBE_ENABLED: "false"
-  SCANNER_HTTP_VERIFY_TLS: "false"
+  SCANNER_RANGES: "[\"10.10.10.0/24\",\"10.10.20.0/24\"]"
   STATUS_CHECKER_INTERVAL: "60"
-  MCP_API_KEY: "mcp_sk_changeme"
-  MCP_SERVICE_KEY: "svc_changeme"
+  PROXMOX_HOST: "pve1.cryogence.org"
+  PROXMOX_PORT: "8006"
+  PROXMOX_VERIFY_TLS: "true"
+  OPNSENSE_URL: "https://fwl.cryogence.org:10443"
+  OPNSENSE_VERIFY_TLS: "true"
